@@ -1,0 +1,1562 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#05070c" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="APEX Screen OS" />
+  <title>APEX Screen OS — Digital Console</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- PeerJS 1.5.5 for Real Cross-Device WebRTC Networking -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.5/peerjs.min.js"></script>
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+
+  <!-- Inline PWA Manifest Generator -->
+  <script>
+    (function() {
+      const manifest = {
+        name: "APEX Screen OS",
+        short_name: "APEX OS",
+        description: "Zero-hardware PS5-inspired Digital Console OS for TVs & Laptops",
+        start_url: ".",
+        display: "fullscreen",
+        orientation: "landscape",
+        background_color: "#05070c",
+        theme_color: "#00d2ff",
+        icons: [
+          {
+            src: "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="42" fill="#05070c"/><path d="M96 26L28 158H64L96 96L128 158H164L96 26Z" fill="#00d2ff"/><path d="M96 122L78 158H114L96 122Z" fill="#ffffff"/></svg>'),
+            sizes: "192x192",
+            type: "image/svg+xml"
+          }
+        ]
+      };
+      const blob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
+      const link = document.createElement('link');
+      link.rel = 'manifest';
+      link.href = URL.createObjectURL(blob);
+      document.head.appendChild(link);
+    })();
+  </script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Space Grotesk', 'Inter', 'sans-serif'],
+          },
+          colors: {
+            obsidian: '#05070c',
+            neonBlue: '#00d2ff',
+            neonCrimson: '#ff2a5f',
+            neonGreen: '#00ff88',
+            neonGold: '#ffb800',
+            neonViolet: '#a855f7',
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0;
+      background-color: #05070c;
+      color: #f8fafc;
+      font-family: 'Inter', sans-serif;
+      overflow: hidden;
+      width: 100vw;
+      height: 100vh;
+      user-select: none;
+    }
+
+    /* PS5-Inspired Dark Glassmorphism */
+    .glass {
+      background: rgba(12, 17, 28, 0.56);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      box-shadow: 0 14px 44px rgba(0, 0, 0, 0.55);
+    }
+    .glass-pill {
+      background: rgba(255, 255, 255, 0.065);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.13);
+    }
+
+    /* Hide Scrollbars */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* PS5 Spring-Scale Game Tiles */
+    .game-tile {
+      transition: transform 0.38s cubic-bezier(0.34, 1.56, 0.64, 1),
+                  border-color 0.25s ease,
+                  box-shadow 0.35s ease,
+                  opacity 0.25s ease;
+    }
+    .game-tile.active {
+      transform: scale(1.16) translateY(-3px);
+      border-color: rgba(255, 255, 255, 0.95);
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.72), 0 0 28px var(--tile-glow, rgba(0, 210, 255, 0.6));
+      opacity: 1 !important;
+      z-index: 10;
+    }
+
+    /* Hero Fade & Slide */
+    @keyframes heroReveal {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .hero-animate { animation: heroReveal 0.42s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+
+    /* Glowing Play Button */
+    .play-btn-glow {
+      box-shadow: 0 0 32px var(--accent-glow, rgba(255, 255, 255, 0.45));
+      transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.25s ease;
+    }
+    .play-btn-glow:hover {
+      transform: scale(1.05);
+      box-shadow: 0 0 46px var(--accent-glow, rgba(255, 255, 255, 0.7));
+    }
+    .play-btn-glow:active { transform: scale(0.96); }
+
+    /* Crown Pulse */
+    @keyframes crownFloat {
+      0%, 100% { transform: translateY(0px) rotate(-4deg); }
+      50% { transform: translateY(-3px) rotate(4deg); }
+    }
+    .crown-float { animation: crownFloat 2.6s ease-in-out infinite; display: inline-block; }
+  </style>
+</head>
+<body class="bg-obsidian text-slate-100">
+
+  <!-- ===================================================================== -->
+  <!-- FULL-BLEED GOD-LEVEL REACTIVE AMBIENT CANVAS                          -->
+  <!-- ===================================================================== -->
+  <canvas id="ambient-canvas" class="fixed inset-0 w-full h-full pointer-events-none z-0"></canvas>
+  <!-- Ambient Radial Depth Vignette -->
+  <div id="ambient-vignette" class="fixed inset-0 pointer-events-none z-0 transition-all duration-700"
+       style="background: radial-gradient(circle at 72% 28%, rgba(0, 210, 255, 0.22), transparent 54%), linear-gradient(180deg, rgba(5,7,12,0.72) 0%, rgba(5,7,12,0.12) 45%, rgba(5,7,12,0.88) 100%);">
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MAIN PS5-STYLE CONSOLE OS SHELL                                       -->
+  <!-- ===================================================================== -->
+  <div id="os-shell" class="relative z-10 w-full h-full flex flex-col justify-between px-5 sm:px-9 py-5 sm:py-6">
+
+    <!-- TOP BAR: LEFT (Brand + Category Tabs) | RIGHT (Room Code, QR, Profile, IG, Audio) -->
+    <header class="flex flex-wrap items-center justify-between gap-3">
+      <!-- Left: APEX Brand + Category Tabs -->
+      <div class="flex items-center gap-5 sm:gap-7">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl glass-pill flex items-center justify-center border border-white/20 shadow-lg">
+            <svg class="w-5 h-5 text-neonBlue" viewBox="0 0 24 24" fill="none">
+              <path d="M12 2L2 20H7.5L12 11.5L16.5 20H22L12 2Z" fill="currentColor"/>
+              <path d="M12 15L9.5 20H14.5L12 15Z" fill="#ffffff"/>
+            </svg>
+          </div>
+          <div class="leading-none">
+            <div class="font-display font-bold tracking-[0.22em] text-base sm:text-lg text-white">APEX</div>
+            <div class="text-[9px] uppercase tracking-[0.22em] text-slate-400 mt-0.5">Screen OS</div>
+          </div>
+        </div>
+
+        <!-- PS5-Style Category Tabs -->
+        <nav id="category-tabs" class="flex items-center gap-1 sm:gap-2">
+          <button onclick="ConsoleOS.setCategory('all')" data-cat="all" class="cat-tab px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all bg-white text-obsidian">All</button>
+          <button onclick="ConsoleOS.setCategory('party')" data-cat="party" class="cat-tab px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all text-slate-300 hover:text-white hover:bg-white/10">Party</button>
+          <button onclick="ConsoleOS.setCategory('dual')" data-cat="dual" class="cat-tab px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all text-slate-300 hover:text-white hover:bg-white/10">Dual</button>
+          <button onclick="ConsoleOS.setCategory('solo')" data-cat="solo" class="cat-tab px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all text-slate-300 hover:text-white hover:bg-white/10">Solo</button>
+        </nav>
+      </div>
+
+      <!-- Right: Room Code Pill + QR Trigger + Profile + Instagram + Audio -->
+      <div class="flex items-center gap-2 sm:gap-2.5">
+        <!-- Live Room Code + QR Button -->
+        <button onclick="ConsoleOS.openQRModal()" class="glass-pill hover:bg-white/15 pl-3.5 pr-2.5 py-1.5 rounded-full flex items-center gap-2.5 transition-all group" title="Click to show QR Code">
+          <span id="peer-status-dot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+          <span class="text-[10px] uppercase tracking-widest text-slate-400 hidden sm:inline">Room</span>
+          <span id="top-room-code" class="font-display font-bold text-sm sm:text-base tracking-[0.2em] text-white">----</span>
+          <span class="px-2 py-0.5 rounded-full bg-neonBlue/20 text-neonBlue text-[10px] font-bold group-hover:bg-neonBlue group-hover:text-obsidian transition-colors">QR</span>
+        </button>
+
+        <!-- Instagram Link -->
+        <a href="https://instagram.com/apex.console" target="_blank" rel="noopener noreferrer" onclick="SFX.click()"
+           class="glass-pill hover:bg-white/15 px-3 py-1.5 rounded-full flex items-center gap-1.5 text-xs font-medium text-slate-200 transition-all" title="@apex.console">
+          <svg class="w-3.5 h-3.5 text-pink-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect>
+            <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path>
+            <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line>
+          </svg>
+          <span class="hidden md:inline">@apex.console</span>
+        </a>
+
+        <!-- Profile Badge (Guest / Signed In) -->
+        <button onclick="Profile.openModal()" class="glass-pill hover:bg-white/15 pl-2 pr-3 py-1 rounded-full flex items-center gap-2 transition-all">
+          <span id="profile-dot" class="w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-bold text-obsidian" style="background:#00d2ff">G</span>
+          <div class="text-left leading-tight hidden sm:block">
+            <div id="profile-name" class="text-xs font-semibold text-white max-w-[85px] truncate">Guest</div>
+            <div id="profile-status" class="text-[9px] uppercase tracking-wider text-slate-400">Guest</div>
+          </div>
+        </button>
+
+        <!-- Sound Toggle -->
+        <button onclick="SFX.toggleMute()" class="w-9 h-9 rounded-full glass-pill hover:bg-white/15 flex items-center justify-center transition-all" title="Toggle Audio">
+          <svg id="snd-on" class="w-4 h-4 text-neonBlue" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+          </svg>
+          <svg id="snd-off" class="w-4 h-4 text-slate-500 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <line x1="23" y1="9" x2="17" y2="15"></line>
+            <line x1="17" y1="9" x2="23" y2="15"></line>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- PS5-STYLE TOP-LEFT HORIZONTAL GAME TILES ROW -->
+    <div class="mt-3 sm:mt-4 w-full">
+      <div id="tiles-row" class="flex items-center gap-3.5 sm:gap-4 overflow-x-auto no-scrollbar py-4 px-2">
+        <!-- Populated dynamically -->
+      </div>
+    </div>
+
+    <!-- BOTTOM AREA: LEFT (Hero Game Overlay) | RIGHT (Connected Players Dock) -->
+    <div class="mt-auto flex flex-col lg:flex-row items-start lg:items-end justify-between gap-6 pb-1">
+      <!-- Bottom-Left Hero Overlay -->
+      <div id="hero-panel" class="max-w-2xl hero-animate">
+        <div class="flex flex-wrap items-center gap-2 mb-3">
+          <span id="hero-genre-badge" class="px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider border">2–4 Players • High Chaos</span>
+          <span id="hero-status-badge" class="px-3 py-1 rounded-full text-[11px] font-semibold bg-white/10 text-slate-200">Playable Now</span>
+        </div>
+
+        <h1 id="hero-title" class="font-display text-4xl sm:text-6xl lg:text-7xl font-bold tracking-tight text-white leading-none mb-3 drop-shadow-xl">
+          TIED UP
+        </h1>
+        <p id="hero-desc" class="text-slate-300 text-xs sm:text-sm lg:text-base leading-relaxed mb-6 max-w-xl">
+          Walk a narrow high-altitude sky road tied together by an elastic physics rope. High sensitivity means one bad jump yanks the whole squad off!
+        </p>
+
+        <div class="flex flex-wrap items-center gap-3.5">
+          <button id="hero-play-btn" onclick="ConsoleOS.launchHighlighted()" class="play-btn-glow px-8 py-3.5 rounded-full bg-white text-obsidian font-display font-bold text-sm sm:text-base tracking-wide flex items-center gap-2.5">
+            <svg class="w-5 h-5 fill-current" viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+            PLAY GAME
+          </button>
+          <div class="glass-pill px-4 py-2.5 rounded-full text-[11px] sm:text-xs text-slate-300 flex items-center gap-2">
+            <span id="hero-ctrl-dot" class="w-2 h-2 rounded-full bg-neonBlue"></span>
+            <span id="hero-ctrl-text">Phone morphs to: D-Pad + Jump</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom-Right: Connected Players Dock + Keyboard Hint -->
+      <div class="w-full lg:w-auto flex flex-col items-start lg:items-end gap-3">
+        <div class="glass rounded-2xl p-3.5 w-full lg:min-w-[320px] max-w-md">
+          <div class="flex items-center justify-between mb-2.5 px-1">
+            <span class="text-[10px] uppercase tracking-[0.2em] text-slate-400 font-bold">Connected Players</span>
+            <button onclick="ConsoleOS.openQRModal()" class="text-[11px] font-semibold text-neonBlue hover:text-white transition-colors">+ Pair Phone</button>
+          </div>
+          <div id="players-dock" class="flex flex-wrap items-center gap-2">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+
+        <div class="hidden sm:flex items-center gap-3 text-[11px] text-slate-400 px-2">
+          <span><kbd class="px-1.5 py-0.5 rounded bg-white/10 text-white font-mono">←</kbd> <kbd class="px-1.5 py-0.5 rounded bg-white/10 text-white font-mono">→</kbd> Scroll</span>
+          <span><kbd class="px-1.5 py-0.5 rounded bg-white/10 text-white font-mono">Enter</kbd> Play</span>
+          <span><kbd class="px-1.5 py-0.5 rounded bg-white/10 text-white font-mono">Q</kbd> QR Code</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- FULL-SCREEN PLAYABLE GAME ARENA                                       -->
+  <!-- ===================================================================== -->
+  <div id="game-arena" class="hidden fixed inset-0 z-40 bg-obsidian flex-col">
+    <!-- Arena HUD -->
+    <div class="px-4 sm:px-6 py-3 flex items-center justify-between glass border-b border-white/10 z-20">
+      <div class="flex items-center gap-3">
+        <button onclick="GameEngine.exitToOS()" class="px-3.5 py-1.5 rounded-full glass-pill hover:bg-white/15 text-xs font-semibold text-white flex items-center gap-1.5 transition-all">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+          Home OS
+        </button>
+        <span id="arena-title" class="font-display font-bold text-sm sm:text-base tracking-wider text-white">TIED UP</span>
+      </div>
+
+      <div id="arena-score" class="font-display font-bold text-sm sm:text-lg tracking-widest text-neonBlue">
+        DISTANCE: 0m
+      </div>
+
+      <div class="flex items-center gap-2">
+        <span id="arena-room-mini" class="hidden sm:inline-block px-3 py-1 rounded-full bg-white/5 text-[11px] font-mono text-slate-300">CODE: ----</span>
+        <button onclick="GameEngine.restart()" class="px-3.5 py-1.5 rounded-full glass-pill hover:bg-white/15 text-xs font-semibold text-slate-200 transition-all">
+          ↻ Restart
+        </button>
+      </div>
+    </div>
+
+    <!-- Canvas Container -->
+    <div id="arena-canvas-wrap" class="relative flex-1 w-full overflow-hidden">
+      <canvas id="game-canvas" class="block w-full h-full"></canvas>
+
+      <!-- Controls Hint -->
+      <div id="arena-hint" class="absolute top-3 left-1/2 -translate-x-1/2 glass-pill px-4 py-1.5 rounded-full text-[11px] text-slate-200 pointer-events-none whitespace-nowrap">
+        Keyboard: ←/→ or A/D Move • Space Jump
+      </div>
+
+      <!-- Result Modal -->
+      <div id="arena-result" class="hidden absolute inset-0 bg-obsidian/75 backdrop-blur-md flex items-center justify-center z-30 p-4">
+        <div class="glass rounded-3xl p-7 max-w-sm w-full text-center hero-animate">
+          <div id="res-emoji" class="text-5xl mb-3">🏆</div>
+          <h2 id="res-title" class="font-display text-2xl font-bold text-white mb-2">VICTORY!</h2>
+          <p id="res-sub" class="text-sm text-slate-300 mb-6">Great coordination!</p>
+          <div class="flex justify-center gap-3">
+            <button onclick="GameEngine.restart()" class="px-6 py-2.5 rounded-full bg-white text-obsidian font-bold text-sm hover:scale-105 transition-transform">Play Again</button>
+            <button onclick="GameEngine.exitToOS()" class="px-6 py-2.5 rounded-full glass-pill text-white font-semibold text-sm hover:bg-white/15 transition-colors">Home OS</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- QR CODE PAIRING MODAL                                                 -->
+  <!-- ===================================================================== -->
+  <div id="modal-qr" class="hidden fixed inset-0 z-50 bg-obsidian/80 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="glass rounded-3xl max-w-sm w-full p-6 text-center hero-animate relative">
+      <button onclick="ConsoleOS.closeModals()" class="absolute top-4 right-5 text-slate-400 hover:text-white text-lg">✕</button>
+      <div class="text-[10px] uppercase tracking-[0.22em] text-neonBlue font-bold mb-1">Connect Phone Controller</div>
+      <h2 class="font-display text-2xl font-bold text-white mb-4">Scan or Enter Code</h2>
+
+      <!-- QR Code Image with Offline SVG Fallback -->
+      <div id="qr-box" class="w-52 h-52 mx-auto bg-white rounded-2xl p-3 flex items-center justify-center shadow-xl mb-4">
+        <img id="qr-img" src="" alt="Room QR Code" class="w-full h-full object-contain rounded-lg" />
+      </div>
+
+      <div class="text-[11px] uppercase tracking-widest text-slate-400">4-Digit Room Code</div>
+      <div id="modal-room-code" class="font-display text-4xl font-bold tracking-[0.25em] text-white my-1">4829</div>
+      <p class="text-xs text-slate-400 mt-2 mb-5">
+        Open <span class="text-slate-200 font-semibold">controller.html</span> on any phone (or another browser tab) and enter this code.
+      </p>
+
+      <div class="flex gap-2.5 justify-center">
+        <button onclick="ConsoleOS.copyRoomCode()" class="px-5 py-2.5 rounded-full bg-white text-obsidian font-bold text-xs tracking-wide hover:scale-105 transition-transform">Copy Code</button>
+        <button onclick="ConsoleOS.closeModals()" class="px-5 py-2.5 rounded-full glass-pill text-white font-semibold text-xs">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- PROFILE MODAL (GUEST / SIGNED IN)                                     -->
+  <!-- ===================================================================== -->
+  <div id="modal-profile" class="hidden fixed inset-0 z-50 bg-obsidian/80 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="glass rounded-3xl max-w-sm w-full p-6 hero-animate relative">
+      <button onclick="ConsoleOS.closeModals()" class="absolute top-4 right-5 text-slate-400 hover:text-white text-lg">✕</button>
+      <h2 class="font-display text-xl font-bold text-white mb-1">Console Profile</h2>
+      <p class="text-xs text-slate-400 mb-4">Switch between Guest Mode and Signed-In account.</p>
+
+      <div class="grid grid-cols-2 gap-2 p-1 rounded-xl bg-black/40 mb-4">
+        <button id="tab-guest" onclick="Profile.setMode('guest')" class="py-2 rounded-lg text-xs font-bold bg-white/15 text-white">Guest</button>
+        <button id="tab-signed" onclick="Profile.setMode('signed')" class="py-2 rounded-lg text-xs font-bold text-slate-400">Signed In</button>
+      </div>
+
+      <div class="space-y-3">
+        <div>
+          <label class="block text-[10px] uppercase tracking-widest text-slate-400 mb-1">Display Tag</label>
+          <input id="prof-input-name" type="text" maxlength="14" class="w-full px-3.5 py-2 rounded-xl bg-black/40 border border-white/15 text-sm font-semibold text-white focus:border-neonBlue focus:outline-none" />
+        </div>
+        <button onclick="Profile.save()" class="w-full py-2.5 rounded-xl bg-white text-obsidian font-display font-bold text-sm">Save Profile</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 glass px-4 py-2.5 rounded-full text-xs font-semibold text-white flex items-center gap-2 translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+    <span id="toast-dot" class="w-2 h-2 rounded-full bg-neonBlue"></span>
+    <span id="toast-text">Notification</span>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- CORE JAVASCRIPT ENGINE                                                -->
+  <!-- ===================================================================== -->
+  <script>
+    /* =======================================================================
+       1. GAME CATALOG (4 PLAYABLE + 6 SEASON 1 PREVIEWABLE)
+    ======================================================================= */
+    const GAMES = [
+      {
+        id: 'tiedup',
+        title: 'TIED UP',
+        category: 'party',
+        genre: '2–8 Players • High Chaos',
+        playable: true,
+        accent: '#00d2ff',
+        bgTheme: 'tiedup',
+        vignette: 'radial-gradient(circle at 72% 28%, rgba(0, 210, 255, 0.28), transparent 54%), radial-gradient(circle at 20% 80%, rgba(168, 85, 247, 0.22), transparent 50%), linear-gradient(180deg, rgba(5,7,12,0.72) 0%, rgba(5,7,12,0.12) 45%, rgba(5,7,12,0.9) 100%)',
+        desc: 'Walk a narrow sky road tied together by an elastic physics rope while dodging swinging hammers and gaps. High sensitivity means one mistake yanks everyone!',
+        controllerType: 'dpad_jump',
+        ctrlLabel: 'Phone morphs to: Left / Right / Jump Pads',
+        controls: ['LEFT', 'RIGHT', 'JUMP'],
+        icon: '🪢',
+        tileBg: 'linear-gradient(135deg, #0284c7 0%, #3b0764 100%)'
+      },
+      {
+        id: 'chai',
+        title: 'CHAI BALANCE',
+        category: 'party',
+        genre: '2–4 Players • Co-op Chaos',
+        playable: true,
+        accent: '#ffb800',
+        bgTheme: 'chai',
+        vignette: 'radial-gradient(circle at 72% 28%, rgba(255, 184, 0, 0.28), transparent 54%), radial-gradient(circle at 18% 82%, rgba(234, 88, 12, 0.22), transparent 50%), linear-gradient(180deg, rgba(12,7,3,0.75) 0%, rgba(12,7,3,0.12) 45%, rgba(12,7,3,0.9) 100%)',
+        desc: 'Carry a wobbly tray of steaming chai cups across a busy restaurant. Lean forward to speed up, stand upright to brake — tilt too far and the cups fly!',
+        controllerType: 'balance',
+        ctrlLabel: 'Phone morphs to: Tilt / Lean Balance Pad',
+        controls: ['TILT', 'STEADY'],
+        icon: '☕',
+        tileBg: 'linear-gradient(135deg, #d97706 0%, #451a03 100%)'
+      },
+      {
+        id: 'gas',
+        title: 'GAS TANKERS',
+        category: 'party',
+        genre: '2–4 Players • Party Boat',
+        playable: true,
+        accent: '#00ff88',
+        bgTheme: 'gas',
+        vignette: 'radial-gradient(circle at 72% 28%, rgba(0, 255, 136, 0.26), transparent 54%), radial-gradient(circle at 20% 80%, rgba(6, 182, 212, 0.22), transparent 50%), linear-gradient(180deg, rgba(3,12,10,0.74) 0%, rgba(3,12,10,0.12) 45%, rgba(3,12,10,0.9) 100%)',
+        desc: 'Steer a raft through a twisting neon swimming tank. Players on the left and right sides blast fart-thrust to propel the boat through tight gates!',
+        controllerType: 'fart_boat',
+        ctrlLabel: 'Phone morphs to: Pressure Valve + Fart Blast',
+        controls: ['FART_LEFT', 'FART_RIGHT'],
+        icon: '💨',
+        tileBg: 'linear-gradient(135deg, #059669 0%, #042f2e 100%)'
+      },
+      {
+        id: 'pong',
+        title: 'NEON PING PONG',
+        category: 'dual',
+        genre: '1v1 / vs Bot • Arcade Dual',
+        playable: true,
+        accent: '#ff2a5f',
+        bgTheme: 'pong',
+        vignette: 'radial-gradient(circle at 72% 28%, rgba(255, 42, 95, 0.28), transparent 54%), radial-gradient(circle at 20% 80%, rgba(168, 85, 247, 0.24), transparent 50%), linear-gradient(180deg, rgba(10,4,14,0.74) 0%, rgba(10,4,14,0.12) 45%, rgba(10,4,14,0.9) 100%)',
+        desc: 'High-velocity synthwave ping pong with curved power shots, particle sparks, and instant 1v1 phone battles or Smart Bot duels.',
+        controllerType: 'paddle',
+        ctrlLabel: 'Phone morphs to: Vertical Paddle Controls',
+        controls: ['UP', 'DOWN', 'SMASH'],
+        icon: '🏓',
+        tileBg: 'linear-gradient(135deg, #e11d48 0%, #3b0764 100%)'
+      },
+      {
+        id: 'pool',
+        title: '8-BALL POOL',
+        category: 'dual',
+        genre: '1v1 / vs Bot • Precision',
+        playable: false,
+        accent: '#10b981',
+        bgTheme: 'shards',
+        vignette: 'radial-gradient(circle at 72% 28%, rgba(16, 185, 129, 0.26), transparent 54%), linear-gradient(180deg, rgba(4,12,9,0.75) 0%, rgba(4,12,9,0.9) 100%)',
+        desc: 'Turn your phone into a precision cue stick — aim on the big screen, pull back on glass to set power, and sink the 8-ball.',
+        controllerType: 'cue',
+        ctrlLabel: 'Coming in Season 1',
+        controls: [],
+        icon: '🎱',
+        tileBg: 'linear-gradient(135deg, #047857 0%, #022c22 100%)'
+      },
+      {
+        id: 'golf',
+        title: 'POCKET MINI GOLF',
+        category: 'party',
+        genre: '1–6 Players • Competitive',
+        playable: false,
+        accent: '#84cc16',
+        bgTheme: 'shards',
+        vignette: 'radial-gradient(circle at 72% 28%, rgba(132, 204, 22, 0.25), transparent 54%), linear-gradient(180deg, rgba(6,12,4,0.75) 0%, rgba(6,12,4,0.9) 100%)',
+        desc: '9-hole neon courses packed with windmills, bumpers, and boost pads. Play turn-based or shoot simultaneously in Chaos Mode.',
+        controllerType: 'putt',
+        ctrlLabel: 'Coming in Season 1',
+        controls: [],
+        icon: '⛳',
+        tileBg: 'linear-gradient(135deg, #4d7c0f 0%, #1a2e05 100%)'
+      },
+      {
+        id: 'drift',
+        title: 'MICRO DRIFT RACING',
+        category: 'dual',
+        genre: '1–4 Players • Top-Down',
+        playable: false,
+        accent: '#f97316',
+        bgTheme: 'tiedup',
+        vignette: 'radial-gradient(circle at 72% 28%, rgba(249, 115, 22, 0.28), transparent 54%), linear-gradient(180deg, rgba(14,7,3,0.75) 0%, rgba(14,7,3,0.9) 100%)',
+        desc: 'Single-screen top-down drift racing with oil slicks, nitro boosts, and landscape phone steering wheels.',
+        controllerType: 'wheel',
+        ctrlLabel: 'Coming in Season 1',
+        controls: [],
+        icon: '🏎️',
+        tileBg: 'linear-gradient(135deg, #ea580c 0%, #431407 100%)'
+      },
+      {
+        id: 'runner',
+        title: 'APEX RUNNER',
+        category: 'solo',
+        genre: 'Solo • Endless Arcade',
+        playable: false,
+        accent: '#a855f7',
+        bgTheme: 'pong',
+        vignette: 'radial-gradient(circle at 72% 28%, rgba(168, 85, 247, 0.28), transparent 54%), linear-gradient(180deg, rgba(10,5,18,0.75) 0%, rgba(10,5,18,0.9) 100%)',
+        desc: 'Fast-paced 3-lane endless runner controlled by swiping your phone screen. Beat the living-room high score.',
+        controllerType: 'swipe',
+        ctrlLabel: 'Coming in Season 1',
+        controls: [],
+        icon: '⚡',
+        tileBg: 'linear-gradient(135deg, #9333ea 0%, #1e1b4b 100%)'
+      },
+      {
+        id: 'sumo',
+        title: 'SUMO BUMP',
+        category: 'party',
+        genre: '2–8 Players • Arena',
+        playable: false,
+        accent: '#38bdf8',
+        bgTheme: 'gas',
+        vignette: 'radial-gradient(circle at 72% 28%, rgba(56, 189, 248, 0.28), transparent 54%), linear-gradient(180deg, rgba(4,10,18,0.75) 0%, rgba(4,10,18,0.9) 100%)',
+        desc: 'Shrinking circular ice arena. One button to charge and dash, knocking your friends into the freezing water.',
+        controllerType: 'one_btn',
+        ctrlLabel: 'Coming in Season 1',
+        controls: [],
+        icon: '🧊',
+        tileBg: 'linear-gradient(135deg, #0284c7 0%, #082f49 100%)'
+      },
+      {
+        id: 'lava',
+        title: 'FLOOR IS LAVA',
+        category: 'party',
+        genre: '2–8 Players • Survival',
+        playable: false,
+        accent: '#ef4444',
+        bgTheme: 'chai',
+        vignette: 'radial-gradient(circle at 72% 28%, rgba(239, 68, 68, 0.30), transparent 54%), linear-gradient(180deg, rgba(16,4,4,0.75) 0%, rgba(16,4,4,0.9) 100%)',
+        desc: 'A grid of tiles that flash and vanish into molten lava. Shove friends off safe tiles while grabbing speed boosts.',
+        controllerType: 'dpad_jump',
+        ctrlLabel: 'Coming in Season 1',
+        controls: [],
+        icon: '🌋',
+        tileBg: 'linear-gradient(135deg, #dc2626 0%, #450a0a 100%)'
+      }
+    ];
+
+    /* =======================================================================
+       2. WEB AUDIO API SYNTHESIZER (PS5-STYLE UI + GAME SFX)
+    ======================================================================= */
+    const SFX = {
+      ctx: null,
+      muted: false,
+      init() {
+        if (!this.ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) this.ctx = new AC();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+      },
+      toggleMute() {
+        this.muted = !this.muted;
+        document.getElementById('snd-on').classList.toggle('hidden', this.muted);
+        document.getElementById('snd-off').classList.toggle('hidden', !this.muted);
+        if (!this.muted) this.click();
+      },
+      tone(freq, type, dur, vol = 0.11, slide = null) {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+        if (slide) osc.frequency.exponentialRampToValueAtTime(slide, this.ctx.currentTime + dur);
+        gain.gain.setValueAtTime(vol, this.ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + dur);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start();
+        osc.stop(this.ctx.currentTime + dur);
+      },
+      whoosh() { this.tone(165, 'sine', 0.16, 0.09, 82); },
+      click()  { this.tone(680, 'triangle', 0.06, 0.09, 960); },
+      join()   {
+        this.tone(440, 'sine', 0.14, 0.1);
+        setTimeout(() => this.tone(554.37, 'sine', 0.14, 0.1), 80);
+        setTimeout(() => this.tone(659.25, 'sine', 0.22, 0.12), 160);
+      },
+      launch() {
+        this.tone(220, 'sine', 0.35, 0.12, 440);
+        setTimeout(() => this.tone(660, 'triangle', 0.35, 0.09, 990), 90);
+      },
+      bounce() { this.tone(540, 'square', 0.055, 0.06, 310); },
+      fall()   { this.tone(280, 'sawtooth', 0.36, 0.1, 65); },
+      fart()   {
+        this.tone(110, 'sawtooth', 0.2, 0.13, 55);
+        setTimeout(() => this.tone(82, 'square', 0.13, 0.08, 42), 55);
+      }
+    };
+
+    /* =======================================================================
+       3. GOD-LEVEL REACTIVE AMBIENT CANVAS BACKGROUND
+    ======================================================================= */
+    const AmbientBG = {
+      canvas: null, ctx: null, t: 0,
+      theme: 'tiedup', accent: '#00d2ff',
+      particles: [], shards: [], rings: [],
+
+      init() {
+        this.canvas = document.getElementById('ambient-canvas');
+        this.ctx = this.canvas.getContext('2d');
+        this.resize();
+        window.addEventListener('resize', () => this.resize());
+
+        for (let i = 0; i < 65; i++) {
+          this.particles.push({
+            x: Math.random() * window.innerWidth,
+            y: Math.random() * window.innerHeight,
+            r: Math.random() * 3 + 1,
+            vx: (Math.random() - 0.5) * 0.8,
+            vy: -Math.random() * 1.1 - 0.2,
+            alpha: Math.random() * 0.55 + 0.15
+          });
+        }
+        for (let i = 0; i < 14; i++) {
+          this.shards.push({
+            x: Math.random() * window.innerWidth,
+            y: Math.random() * window.innerHeight,
+            size: Math.random() * 26 + 12,
+            rot: Math.random() * Math.PI * 2,
+            vrot: (Math.random() - 0.5) * 0.012,
+            vy: (Math.random() - 0.5) * 0.35
+          });
+        }
+        this.loop();
+      },
+
+      resize() {
+        this.canvas.width = window.innerWidth;
+        this.canvas.height = window.innerHeight;
+      },
+
+      setGameTheme(game) {
+        this.theme = game.bgTheme;
+        this.accent = game.accent;
+        document.getElementById('ambient-vignette').style.background = game.vignette;
+      },
+
+      loop() {
+        const { ctx, canvas } = this;
+        const w = canvas.width, h = canvas.height;
+        this.t += 0.014;
+        ctx.clearRect(0, 0, w, h);
+
+        // 1. Volumetric Neon Light Waves (all themes)
+        ctx.save();
+        for (let k = 0; k < 2; k++) {
+          ctx.beginPath();
+          const baseY = h * (0.45 + k * 0.16);
+          ctx.moveTo(0, baseY);
+          for (let x = 0; x <= w; x += 40) {
+            const y = baseY + Math.sin(x * 0.004 + this.t * (1.2 + k * 0.4)) * 38 + Math.cos(x * 0.009 - this.t) * 18;
+            ctx.lineTo(x, y);
+          }
+          ctx.strokeStyle = this.accent;
+          ctx.globalAlpha = 0.12 - k * 0.04;
+          ctx.lineWidth = 2.5;
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        // 2. Theme-Specific Signature Visuals
+        if (this.theme === 'tiedup') {
+          // Perspective Electric Cyan/Violet Neon Grid + Wind Streaks
+          ctx.save();
+          ctx.strokeStyle = this.accent;
+          ctx.globalAlpha = 0.09;
+          ctx.lineWidth = 1;
+          const horizon = h * 0.55;
+          for (let i = -8; i <= 8; i++) {
+            ctx.beginPath();
+            ctx.moveTo(w / 2 + i * 45, horizon);
+            ctx.lineTo(w / 2 + i * 210, h);
+            ctx.stroke();
+          }
+          for (let r = 0; r < 6; r++) {
+            const y = horizon + ((r * 50 + (this.t * 45) % 50) / 300) * (h - horizon);
+            ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+          }
+          ctx.restore();
+        } else if (this.theme === 'chai') {
+          // Rising Golden Tea Steam Ribbons
+          ctx.save();
+          for (let s = 0; s < 5; s++) {
+            const sx = w * (0.55 + s * 0.09);
+            ctx.beginPath();
+            for (let y = h; y > h * 0.15; y -= 14) {
+              const x = sx + Math.sin(y * 0.015 + this.t * 2 + s) * 24;
+              if (y === h) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+            }
+            ctx.strokeStyle = '#ffb800';
+            ctx.globalAlpha = 0.11;
+            ctx.lineWidth = 14;
+            ctx.lineCap = 'round';
+            ctx.stroke();
+          }
+          ctx.restore();
+        } else if (this.theme === 'gas') {
+          // Underwater Sonar Rings
+          ctx.save();
+          for (let r = 0; r < 3; r++) {
+            const rad = ((this.t * 75 + r * 140) % 420);
+            ctx.beginPath();
+            ctx.arc(w * 0.72, h * 0.42, rad, 0, Math.PI * 2);
+            ctx.strokeStyle = '#00ff88';
+            ctx.globalAlpha = Math.max(0, 0.22 * (1 - rad / 420));
+            ctx.lineWidth = 2;
+            ctx.stroke();
+          }
+          ctx.restore();
+        } else if (this.theme === 'pong') {
+          // Synthwave Laser Horizon Sun + Scanlines
+          ctx.save();
+          const sunX = w * 0.74, sunY = h * 0.36;
+          const grad = ctx.createRadialGradient(sunX, sunY, 10, sunX, sunY, 150);
+          grad.addColorStop(0, 'rgba(255, 42, 95, 0.32)');
+          grad.addColorStop(1, 'rgba(168, 85, 247, 0)');
+          ctx.fillStyle = grad;
+          ctx.beginPath(); ctx.arc(sunX, sunY, 150, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        }
+
+        // 3. Floating Geometric Shards
+        ctx.save();
+        ctx.strokeStyle = this.accent;
+        for (const sh of this.shards) {
+          sh.rot += sh.vrot;
+          sh.y += sh.vy;
+          if (sh.y < -40) sh.y = h + 40;
+          if (sh.y > h + 40) sh.y = -40;
+          ctx.save();
+          ctx.translate(sh.x, sh.y);
+          ctx.rotate(sh.rot);
+          ctx.globalAlpha = 0.14;
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo(0, -sh.size);
+          ctx.lineTo(sh.size * 0.7, 0);
+          ctx.lineTo(0, sh.size);
+          ctx.lineTo(-sh.size * 0.7, 0);
+          ctx.closePath();
+          ctx.stroke();
+          ctx.restore();
+        }
+        ctx.restore();
+
+        // 4. Reactive Ambient Particles
+        for (const p of this.particles) {
+          p.x += this.theme === 'tiedup' ? 1.8 : p.vx;
+          p.y += this.theme === 'gas' ? -1.4 : p.vy;
+          if (p.x > w) p.x = 0; if (p.x < 0) p.x = w;
+          if (p.y < 0) p.y = h; if (p.y > h) p.y = 0;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, this.theme === 'gas' ? p.r * 1.7 : p.r, 0, Math.PI * 2);
+          ctx.fillStyle = this.accent;
+          ctx.globalAlpha = p.alpha;
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+
+        requestAnimationFrame(() => this.loop());
+      }
+    };
+
+    /* =======================================================================
+       4. PROFILE MANAGER (GUEST / SIGNED IN)
+    ======================================================================= */
+    const Profile = {
+      data: { mode: 'guest', name: 'Guest' },
+      init() {
+        try {
+          const saved = localStorage.getItem('apex_screen_profile');
+          if (saved) this.data = JSON.parse(saved);
+        } catch (e) {}
+        this.render();
+      },
+      render() {
+        document.getElementById('profile-name').textContent = this.data.name;
+        document.getElementById('profile-status').textContent = this.data.mode === 'signed' ? 'Signed In' : 'Guest';
+        document.getElementById('profile-dot').textContent = (this.data.name || 'G')[0].toUpperCase();
+      },
+      openModal() {
+        SFX.click();
+        document.getElementById('prof-input-name').value = this.data.name;
+        this.setMode(this.data.mode);
+        document.getElementById('modal-profile').classList.remove('hidden');
+      },
+      setMode(m) {
+        this.tempMode = m;
+        document.getElementById('tab-guest').className = m === 'guest' ? 'py-2 rounded-lg text-xs font-bold bg-white/15 text-white' : 'py-2 rounded-lg text-xs font-bold text-slate-400';
+        document.getElementById('tab-signed').className = m === 'signed' ? 'py-2 rounded-lg text-xs font-bold bg-neonBlue/25 text-neonBlue' : 'py-2 rounded-lg text-xs font-bold text-slate-400';
+      },
+      save() {
+        this.data.name = document.getElementById('prof-input-name').value.trim() || 'Guest';
+        this.data.mode = this.tempMode || 'guest';
+        try { localStorage.setItem('apex_screen_profile', JSON.stringify(this.data)); } catch (e) {}
+        this.render();
+        ConsoleOS.closeModals();
+        SFX.join();
+        ConsoleOS.toast(`Profile saved: ${this.data.name}`);
+      }
+    };
+
+    /* =======================================================================
+       5. REAL CROSS-DEVICE NETWORKING (PeerJS 1.5.5 + BroadcastChannel)
+    ======================================================================= */
+    const Network = {
+      roomCode: '',
+      peer: null,
+      conns: new Map(), // playerId -> PeerJS DataConnection
+      bc: null,
+
+      init() {
+        this.roomCode = String(Math.floor(1000 + Math.random() * 9000));
+        document.getElementById('top-room-code').textContent = this.roomCode;
+        document.getElementById('modal-room-code').textContent = this.roomCode;
+        document.getElementById('arena-room-mini').textContent = `CODE: ${this.roomCode}`;
+        this.setupQR();
+
+        // 1. BroadcastChannel for instant same-device multi-tab testing
+        if ('BroadcastChannel' in window) {
+          this.bc = new BroadcastChannel('apex-os-sync');
+          this.bc.onmessage = (ev) => {
+            const msg = ev.data;
+            if (!msg) return;
+            if (msg.type === 'DISCOVER') {
+              this.bc.postMessage({ type: 'ROOM_READY', roomCode: this.roomCode });
+              return;
+            }
+            if (msg.roomCode && msg.roomCode !== this.roomCode) return;
+            this.handlePacket(msg, null);
+          };
+        }
+
+        // 2. PeerJS Server for real cross-device Phone <-> TV/Laptop pairing
+        try {
+          this.peer = new Peer(`apex-os-room-${this.roomCode}`, { debug: 1 });
+          this.peer.on('open', () => {
+            const dot = document.getElementById('peer-status-dot');
+            dot.classList.remove('bg-amber-400');
+            dot.classList.add('bg-neonGreen');
+            ConsoleOS.toast(`APEX Room ${this.roomCode} Online!`, '#00ff88');
+          });
+          this.peer.on('connection', (conn) => {
+            conn.on('data', (data) => this.handlePacket(data, conn));
+            conn.on('close', () => ConsoleOS.removePlayerByConn(conn));
+          });
+          this.peer.on('error', () => {
+            // Still works smoothly via BroadcastChannel if offline
+          });
+        } catch (e) {}
+      },
+
+      setupQR() {
+        const targetUrl = `${window.location.origin}${window.location.pathname.replace(/[^/]*$/, '')}controller.html?code=${this.roomCode}`;
+        const img = document.getElementById('qr-img');
+        img.src = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=6&data=${encodeURIComponent(targetUrl)}`;
+        img.onerror = () => {
+          // Offline deterministic SVG QR fallback
+          let seed = parseInt(this.roomCode, 10) || 4829;
+          const n = 11;
+          let rects = '';
+          for (let r = 0; r < n; r++) {
+            for (let c = 0; c < n; c++) {
+              const corner = (r < 3 && c < 3) || (r < 3 && c >= n - 3) || (r >= n - 3 && c < 3);
+              seed = (seed * 16807) % 2147483647;
+              if (corner || seed % 2 === 0) rects += `<rect x="${c}" y="${r}" width="1" height="1" fill="#05070c"/>`;
+            }
+          }
+          document.getElementById('qr-box').innerHTML = `<svg viewBox="0 0 ${n} ${n}" class="w-full h-full">${rects}</svg>`;
+        };
+      },
+
+      sendToPlayer(playerId, payload) {
+        const conn = this.conns.get(playerId);
+        if (conn && conn.open) { try { conn.send(payload); } catch (e) {} }
+        if (this.bc) this.bc.postMessage({ ...payload, roomCode: this.roomCode, targetPlayerId: playerId });
+      },
+
+      broadcastAll(payload) {
+        this.conns.forEach((conn) => {
+          if (conn.open) { try { conn.send(payload); } catch (e) {} }
+        });
+        if (this.bc) this.bc.postMessage({ ...payload, roomCode: this.roomCode });
+      },
+
+      handlePacket(msg, conn) {
+        if (!msg || !msg.type) return;
+
+        if (msg.type === 'JOIN') {
+          if (conn) this.conns.set(msg.playerId, conn);
+          const p = ConsoleOS.addOrUpdatePlayer(msg.playerId, msg.tag, msg.color, msg.isGuest, conn);
+          const g = ConsoleOS.getHighlightedGame();
+          this.sendToPlayer(msg.playerId, {
+            type: 'WELCOME',
+            roomCode: this.roomCode,
+            isHost: p.isHost,
+            playerIndex: ConsoleOS.players.indexOf(p),
+            state: GameEngine.activeGame ? 'PLAYING' : 'HOME',
+            gameId: g.id,
+            gameConfig: {
+              title: g.title,
+              accent: g.accent,
+              controllerType: g.controllerType,
+              controls: g.controls
+            }
+          });
+        } else if (msg.type === 'UPDATE_PROFILE') {
+          ConsoleOS.updatePlayerProfile(msg.playerId, msg.tag, msg.color, msg.isGuest);
+        } else if (msg.type === 'NAV') {
+          const sender = ConsoleOS.players.find(x => x.id === msg.playerId);
+          if (!sender || !sender.isHost) return;
+          if (msg.dir === 'LEFT' && !GameEngine.activeGame) ConsoleOS.scroll(-1);
+          if (msg.dir === 'RIGHT' && !GameEngine.activeGame) ConsoleOS.scroll(1);
+          if (msg.dir === 'LAUNCH' && !GameEngine.activeGame) ConsoleOS.launchHighlighted();
+          if (msg.dir === 'BACK' && GameEngine.activeGame) GameEngine.exitToOS();
+        } else if (msg.type === 'INPUT') {
+          if (GameEngine.activeGame) GameEngine.handleRemoteInput(msg);
+        }
+      }
+    };
+
+    /* =======================================================================
+       6. CONSOLE OS UI CONTROLLER
+    ======================================================================= */
+    const ConsoleOS = {
+      category: 'all',
+      filteredGames: GAMES,
+      selectedIdx: 0,
+      players: [],
+
+      init() {
+        this.renderTiles();
+        this.selectIndex(0, true);
+        this.renderPlayersDock();
+        this.bindKeyboard();
+      },
+
+      setCategory(cat) {
+        SFX.click();
+        this.category = cat;
+        this.filteredGames = cat === 'all' ? GAMES : GAMES.filter(g => g.category === cat);
+        this.selectedIdx = 0;
+
+        document.querySelectorAll('.cat-tab').forEach(btn => {
+          const active = btn.dataset.cat === cat;
+          btn.className = active
+            ? 'cat-tab px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all bg-white text-obsidian'
+            : 'cat-tab px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all text-slate-300 hover:text-white hover:bg-white/10';
+        });
+
+        this.renderTiles();
+        this.selectIndex(0, true);
+      },
+
+      getHighlightedGame() {
+        return this.filteredGames[this.selectedIdx] || GAMES[0];
+      },
+
+      renderTiles() {
+        const row = document.getElementById('tiles-row');
+        row.innerHTML = '';
+        this.filteredGames.forEach((g, idx) => {
+          const btn = document.createElement('button');
+          btn.className = `game-tile relative w-20 h-20 sm:w-24 sm:h-24 rounded-2xl border-2 border-white/15 flex flex-col items-center justify-center shrink-0 overflow-hidden focus:outline-none ${idx === this.selectedIdx ? 'active' : 'opacity-70 hover:opacity-100'}`;
+          btn.style.background = g.tileBg;
+          btn.style.setProperty('--tile-glow', g.accent + '99');
+          btn.onclick = () => this.selectIndex(idx);
+          btn.innerHTML = `
+            <span class="text-2xl sm:text-3xl mb-1 drop-shadow">${g.icon}</span>
+            <span class="text-[9px] font-bold uppercase tracking-wider text-white/95 px-1.5 truncate w-full text-center">${g.title}</span>
+            ${!g.playable ? '<span class="absolute top-1 right-1 text-[7px] font-bold px-1.5 py-0.5 rounded bg-black/70 text-slate-300">S1</span>' : ''}
+          `;
+          row.appendChild(btn);
+        });
+      },
+
+      scroll(delta) {
+        this.selectIndex((this.selectedIdx + delta + this.filteredGames.length) % this.filteredGames.length);
+      },
+
+      selectIndex(idx, silent = false) {
+        this.selectedIdx = idx;
+        const g = this.getHighlightedGame();
+        if (!silent) SFX.whoosh();
+
+        // Update tile focus
+        const tiles = document.querySelectorAll('.game-tile');
+        tiles.forEach((el, i) => {
+          el.classList.toggle('active', i === idx);
+          el.classList.toggle('opacity-70', i !== idx);
+          if (i === idx) el.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+        });
+
+        // Update God-Level Ambient Background
+        AmbientBG.setGameTheme(g);
+
+        // Update Hero Overlay
+        const genreBadge = document.getElementById('hero-genre-badge');
+        genreBadge.textContent = g.genre;
+        genreBadge.style.color = g.accent;
+        genreBadge.style.borderColor = g.accent + '55';
+        genreBadge.style.backgroundColor = g.accent + '22';
+
+        document.getElementById('hero-status-badge').textContent = g.playable ? 'Playable Now' : 'Coming in Season 1';
+        document.getElementById('hero-title').textContent = g.title;
+        document.getElementById('hero-desc').textContent = g.desc;
+        document.getElementById('hero-ctrl-text').textContent = g.ctrlLabel;
+        document.getElementById('hero-ctrl-dot').style.backgroundColor = g.accent;
+
+        const playBtn = document.getElementById('hero-play-btn');
+        playBtn.style.setProperty('--accent-glow', g.accent + '88');
+        if (g.playable) {
+          playBtn.classList.remove('opacity-50');
+          playBtn.innerHTML = `<svg class="w-5 h-5 fill-current" viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg> PLAY GAME`;
+        } else {
+          playBtn.classList.add('opacity-50');
+          playBtn.innerHTML = `COMING IN SEASON 1`;
+        }
+
+        // Broadcast GAME_CHANGED to all connected controllers
+        Network.broadcastAll({
+          type: 'GAME_CHANGED',
+          state: 'HOME',
+          gameId: g.id,
+          title: g.title,
+          accent: g.accent,
+          controllerType: g.controllerType,
+          controls: g.controls
+        });
+      },
+
+      launchHighlighted() {
+        const g = this.getHighlightedGame();
+        if (!g.playable) {
+          SFX.click();
+          this.toast(`${g.title} launches in APEX Season 1!`, g.accent);
+          return;
+        }
+        SFX.launch();
+        Network.broadcastAll({
+          type: 'GAME_CHANGED',
+          state: 'PLAYING',
+          gameId: g.id,
+          title: g.title,
+          accent: g.accent,
+          controllerType: g.controllerType,
+          controls: g.controls
+        });
+        GameEngine.start(g);
+      },
+
+      addOrUpdatePlayer(id, tag, color, isGuest, conn) {
+        let p = this.players.find(x => x.id === id);
+        if (!p) {
+          p = {
+            id,
+            tag: tag || `Player ${this.players.length + 1}`,
+            color: color || '#00d2ff',
+            isGuest: !!isGuest,
+            isHost: this.players.length === 0,
+            conn
+          };
+          this.players.push(p);
+          SFX.join();
+          this.toast(`${p.tag} connected${p.isHost ? ' as HOST 👑' : '!'}`, p.color);
+        } else {
+          p.tag = tag || p.tag;
+          p.color = color || p.color;
+          p.isGuest = !!isGuest;
+        }
+        this.renderPlayersDock();
+        return p;
+      },
+
+      updatePlayerProfile(id, tag, color, isGuest) {
+        const p = this.players.find(x => x.id === id);
+        if (!p) return;
+        if (tag) p.tag = tag;
+        if (color) p.color = color;
+        if (typeof isGuest === 'boolean') p.isGuest = isGuest;
+        this.renderPlayersDock();
+      },
+
+      removePlayerByConn(conn) {
+        const idx = this.players.findIndex(p => p.conn === conn);
+        if (idx === -1) return;
+        const removed = this.players.splice(idx, 1)[0];
+        if (removed.isHost && this.players.length > 0) {
+          this.players[0].isHost = true;
+          Network.sendToPlayer(this.players[0].id, { type: 'HOST_PROMOTED', isHost: true });
+        }
+        this.renderPlayersDock();
+      },
+
+      renderPlayersDock() {
+        const dock = document.getElementById('players-dock');
+        if (this.players.length === 0) {
+          dock.innerHTML = `<div class="text-xs text-slate-400 px-1 py-1">Waiting for phones to scan QR… <span class="text-slate-300">(or press Enter to play with Keyboard)</span></div>`;
+          return;
+        }
+        dock.innerHTML = '';
+        this.players.forEach(p => {
+          const el = document.createElement('div');
+          el.className = 'flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/8 border text-xs font-semibold text-white';
+          el.style.borderColor = p.color + '66';
+          el.style.boxShadow = `0 0 14px ${p.color}33`;
+          el.innerHTML = `
+            <span class="w-2.5 h-2.5 rounded-full" style="background:${p.color}; box-shadow: 0 0 8px ${p.color}"></span>
+            <span>${p.tag}</span>
+            ${p.isHost ? '<span class="crown-float text-neonGold" title="Room Host">👑</span>' : ''}
+          `;
+          dock.appendChild(el);
+        });
+      },
+
+      openQRModal() { SFX.click(); document.getElementById('modal-qr').classList.remove('hidden'); },
+      closeModals() {
+        document.getElementById('modal-qr').classList.add('hidden');
+        document.getElementById('modal-profile').classList.add('hidden');
+      },
+
+      copyRoomCode() {
+        const ta = document.createElement('textarea');
+        ta.value = Network.roomCode;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        SFX.click();
+        this.toast(`Copied Room Code: ${Network.roomCode}`, '#00d2ff');
+      },
+
+      bindKeyboard() {
+        window.addEventListener('keydown', (e) => {
+          if (GameEngine.activeGame) {
+            if (e.key === 'Escape') GameEngine.exitToOS();
+            return;
+          }
+          if (e.key === 'ArrowRight') this.scroll(1);
+          if (e.key === 'ArrowLeft')  this.scroll(-1);
+          if (e.key === 'Enter')      this.launchHighlighted();
+          if (e.key === 'q' || e.key === 'Q') this.openQRModal();
+          if (e.key === 'Escape')     this.closeModals();
+        });
+      },
+
+      toastTimer: null,
+      toast(msg, color = '#00d2ff') {
+        const el = document.getElementById('toast');
+        document.getElementById('toast-text').textContent = msg;
+        document.getElementById('toast-dot').style.backgroundColor = color;
+        el.classList.remove('translate-y-20', 'opacity-0');
+        clearTimeout(this.toastTimer);
+        this.toastTimer = setTimeout(() => el.classList.add('translate-y-20', 'opacity-0'), 2800);
+      }
+    };
+
+    /* =======================================================================
+       7. PLAYABLE HTML5 CANVAS GAME ENGINE (4 FULL GAMES)
+    ======================================================================= */
+    const GameEngine = {
+      activeGame: null,
+      canvas: null, ctx: null, raf: null,
+      keys: {}, remote: {}, state: {},
+
+      start(game) {
+        this.activeGame = game.id;
+        document.getElementById('arena-title').textContent = game.title;
+        document.getElementById('game-arena').classList.remove('hidden');
+        document.getElementById('game-arena').classList.add('flex');
+        document.getElementById('arena-result').classList.add('hidden');
+
+        this.canvas = document.getElementById('game-canvas');
+        this.ctx = this.canvas.getContext('2d');
+        this.resize();
+        window.addEventListener('resize', this._resize);
+        window.addEventListener('keydown', this._kd);
+        window.addEventListener('keyup', this._ku);
+
+        this.initGame(game.id);
+        this.loop();
+      },
+
+      _resize: () => GameEngine.resize(),
+      _kd: (e) => { GameEngine.keys[e.code] = true; },
+      _ku: (e) => { GameEngine.keys[e.code] = false; },
+
+      resize() {
+        if (!this.canvas) return;
+        const wrap = document.getElementById('arena-canvas-wrap');
+        this.canvas.width = wrap.clientWidth;
+        this.canvas.height = wrap.clientHeight;
+      },
+
+      restart() {
+        SFX.click();
+        document.getElementById('arena-result').classList.add('hidden');
+        this.initGame(this.activeGame);
+      },
+
+      exitToOS() {
+        if (this.raf) cancelAnimationFrame(this.raf);
+        this.raf = null;
+        this.activeGame = null;
+        document.getElementById('game-arena').classList.add('hidden');
+        document.getElementById('game-arena').classList.remove('flex');
+        window.removeEventListener('resize', this._resize);
+        window.removeEventListener('keydown', this._kd);
+        window.removeEventListener('keyup', this._ku);
+        SFX.whoosh();
+
+        const g = ConsoleOS.getHighlightedGame();
+        Network.broadcastAll({
+          type: 'GAME_CHANGED',
+          state: 'HOME',
+          gameId: g.id,
+          title: g.title,
+          accent: g.accent,
+          controllerType: g.controllerType,
+          controls: g.controls
+        });
+      },
+
+      showResult(emoji, title, sub) {
+        document.getElementById('res-emoji').textContent = emoji;
+        document.getElementById('res-title').textContent = title;
+        document.getElementById('res-sub').textContent = sub;
+        document.getElementById('arena-result').classList.remove('hidden');
+      },
+
+      handleRemoteInput(msg) {
+        this.remote[msg.action] = msg.value;
+        if (msg.action === 'JUMP' && msg.value && this.activeGame === 'tiedup') this.jumpTiedUp();
+        if ((msg.action === 'FART_LEFT' || msg.action === 'FART_RIGHT') && this.activeGame === 'gas') {
+          this.blastGas(msg.action === 'FART_LEFT' ? 'left' : 'right');
+        }
+      },
+
+      initGame(id) {
+        const w = this.canvas.width, h = this.canvas.height;
+        this.remote = {};
+        if (id === 'tiedup') {
+          document.getElementById('arena-hint').textContent = 'Keyboard: ← / → or A / D Move • Space Jump • Stay on the narrow sky road!';
+          this.state = {
+            p1: { x: w * 0.46, y: h * 0.78, vx: 0, vy: 0, jump: false, c: '#00d2ff' },
+            p2: { x: w * 0.54, y: h * 0.78, vx: 0, vy: 0, jump: false, c: '#ff2a5f' },
+            roadW: Math.min(230, w * 0.34),
+            dist: 0, hammers: [], over: false
+          };
+        } else if (id === 'chai') {
+          document.getElementById('arena-hint').textContent = 'Keyboard: → Lean Forward (Speed) • ← Brake • Carry the steaming chai cups!';
+          this.state = { x: 90, speed: 0, tilt: 0, tiltV: 0, goalX: w - 120, over: false };
+        } else if (id === 'gas') {
+          document.getElementById('arena-hint').textContent = 'Keyboard: A = Left Fart (Pushes Right) • D = Right Fart (Pushes Left)';
+          this.state = { bx: w * 0.5, by: h * 0.78, vx: 0, progress: 0, clouds: [], over: false };
+        } else if (id === 'pong') {
+          document.getElementById('arena-hint').textContent = 'Keyboard: W / S or ↑ / ↓ Move Paddle • First to 5 wins!';
+          this.state = { p1Y: h / 2 - 55, p2Y: h / 2 - 55, ph: 110, bx: w / 2, by: h / 2, vx: 6.5, vy: 4, s1: 0, s2: 0, sparks: [], over: false };
+        }
+      },
+
+      jumpTiedUp() {
+        const s = this.state;
+        if (!s.p1 || s.over) return;
+        if (!s.p1.jump) { s.p1.vy = -11.5; s.p1.jump = true; SFX.click(); }
+      },
+
+      blastGas(side) {
+        const s = this.state;
+        if (this.activeGame !== 'gas' || s.over) return;
+        SFX.fart();
+        s.vx += side === 'left' ? 4.4 : -4.4;
+        for (let i = 0; i < 12; i++) {
+          s.clouds.push({
+            x: s.bx + (side === 'left' ? -24 : 24),
+            y: s.by + 12,
+            vx: (side === 'left' ? -2.6 : 2.6) + (Math.random() - 0.5) * 2,
+            vy: 1.5 + Math.random() * 2,
+            r: 5 + Math.random() * 7, life: 1
+          });
+        }
+      },
+
+      loop() {
+        if (!this.activeGame) return;
+        const ctx = this.ctx, w = this.canvas.width, h = this.canvas.height;
+        ctx.clearRect(0, 0, w, h);
+
+        if (this.activeGame === 'tiedup') this.tickTiedUp(ctx, w, h);
+        else if (this.activeGame === 'chai') this.tickChai(ctx, w, h);
+        else if (this.activeGame === 'gas') this.tickGas(ctx, w, h);
+        else if (this.activeGame === 'pong') this.tickPong(ctx, w, h);
+
+        this.raf = requestAnimationFrame(() => this.loop());
+      },
+
+      tickTiedUp(ctx, w, h) {
+        const s = this.state;
+        const rL = w / 2 - s.roadW / 2, rR = w / 2 + s.roadW / 2;
+
+        ctx.fillStyle = '#060c1a';
+        ctx.fillRect(0, 0, w, h);
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(rL, 0, s.roadW, h);
+        ctx.strokeStyle = '#00d2ff';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(rL, -4, s.roadW, h + 8);
+
+        if (!s.over) {
+          s.dist += 2.3;
+          document.getElementById('arena-score').textContent = `DISTANCE: ${Math.floor(s.dist)}m / 500m`;
+
+          const left = this.keys['ArrowLeft'] || this.keys['KeyA'] || this.remote['LEFT'];
+          const right = this.keys['ArrowRight'] || this.keys['KeyD'] || this.remote['RIGHT'];
+          if (this.keys['Space']) this.jumpTiedUp();
+          if (left) s.p1.vx -= 0.78;
+          if (right) s.p1.vx += 0.78;
+
+          // Partner sways to create hilarious rope tension
+          s.p2.vx += Math.sin(s.dist * 0.045) * 0.48;
+
+          // Elastic Rope Physics
+          const dx = s.p2.x - s.p1.x;
+          if (Math.abs(dx) > 64) {
+            const pull = (dx - Math.sign(dx) * 64) * 0.085;
+            s.p1.vx += pull; s.p2.vx -= pull;
+          }
+
+          [s.p1, s.p2].forEach(p => {
+            p.x += p.vx; p.vx *= 0.88;
+            if (p.jump) {
+              p.y += p.vy; p.vy += 0.65;
+              if (p.y >= h * 0.78) { p.y = h * 0.78; p.jump = false; p.vy = 0; }
+            }
+          });
+
+          if (Math.random() < 0.024) {
+            s.hammers.push({ x: rL + 20 + Math.random() * (s.roadW - 60), y: -30, w: 46, h: 20 });
+          }
+
+          for (let i = s.hammers.length - 1; i >= 0; i--) {
+            const o = s.hammers[i];
+            o.y += 4.6;
+            ctx.fillStyle = '#ff2a5f';
+            ctx.fillRect(o.x, o.y, o.w, o.h);
+            [s.p1, s.p2].forEach(p => {
+              if (!p.jump && p.x > o.x - 10 && p.x < o.x + o.w + 10 && Math.abs(p.y - o.y) < 22) {
+                p.vx += p.x < o.x + o.w / 2 ? -9.5 : 9.5;
+                SFX.bounce();
+              }
+            });
+            if (o.y > h + 40) s.hammers.splice(i, 1);
+          }
+
+          if (s.p1.x < rL + 8 || s.p1.x > rR - 8 || s.p2.x < rL + 8 || s.p2.x > rR - 8) {
+            s.over = true; SFX.fall();
+            this.showResult('🪢', 'YANKED OFF THE SKY ROAD!', `Reached ${Math.floor(s.dist)}m before the rope chaos struck.`);
+          } else if (s.dist >= 500) {
+            s.over = true; SFX.launch();
+            this.showResult('🏆', 'SKY ROAD CONQUERED!', 'Unstoppable rope teamwork!');
+          }
+        }
+
+        // Draw Elastic Rope
+        ctx.beginPath();
+        ctx.moveTo(s.p1.x, s.p1.y);
+        ctx.quadraticCurveTo((s.p1.x + s.p2.x) / 2, Math.max(s.p1.y, s.p2.y) + 20, s.p2.x, s.p2.y);
+        ctx.strokeStyle = '#ffb800'; ctx.lineWidth = 4; ctx.stroke();
+
+        // Draw Players
+        [s.p1, s.p2].forEach((p, i) => {
+          ctx.beginPath(); ctx.arc(p.x, p.y, 16, 0, Math.PI * 2);
+          ctx.fillStyle = p.c; ctx.fill();
+          ctx.fillStyle = '#fff'; ctx.font = 'bold 11px Inter'; ctx.textAlign = 'center';
+          ctx.fillText(i === 0 ? 'P1' : 'P2', p.x, p.y + 4);
+        });
+      },
+
+      tickChai(ctx, w, h) {
+        const s = this.state;
+        ctx.fillStyle = '#180f07'; ctx.fillRect(0, 0, w, h);
+        const floorY = h * 0.72;
+        ctx.fillStyle = '#2d1c0c'; ctx.fillRect(0, floorY, w, h - floorY);
+        ctx.fillStyle = '#00ff88'; ctx.fillRect(s.goalX, floorY - 62, 74, 62);
+        ctx.fillStyle = '#05070c'; ctx.font = 'bold 12px Inter'; ctx.textAlign = 'center';
+        ctx.fillText('TABLE', s.goalX + 37, floorY - 26);
+
+        if (!s.over) {
+          let lean = 0;
+          if (this.keys['ArrowRight'] || this.keys['KeyD']) lean = 1;
+          if (this.keys['ArrowLeft'] || this.keys['KeyA']) lean = -1;
+          if (typeof this.remote['TILT'] === 'number') lean = this.remote['TILT'] / 100;
+
+          s.speed = Math.max(0, Math.min(5.6, s.speed + lean * 0.16));
+          if (lean === 0) s.speed *= 0.96;
+          s.x += s.speed;
+
+          s.tiltV += (lean * 0.92 + (Math.random() - 0.5) * (s.speed * 0.26)) * 0.12;
+          s.tiltV *= 0.92;
+          s.tilt += s.tiltV;
+          s.tilt *= 0.985;
+
+          const pct = Math.min(100, Math.floor((s.x / s.goalX) * 100));
+          document.getElementById('arena-score').textContent = `DELIVERY: ${pct}% • TILT: ${Math.floor(Math.abs(s.tilt) * 2)}°`;
+
+          if (Math.abs(s.tilt) > 26) {
+            s.over = true; SFX.fall();
+            this.showResult('☕', 'CHAI SPILLED!', 'Too much tilt — hot chai everywhere!');
+          } else if (s.x >= s.goalX - 20) {
+            s.over = true; SFX.launch();
+            this.showResult('🏆', 'CHAI SERVED!', 'Zero drops spilled. Elite restaurant squad!');
+          }
+        }
+
+        ctx.save();
+        ctx.translate(s.x, floorY - 76);
+        ctx.rotate((s.tilt * Math.PI) / 180);
+        ctx.fillStyle = '#ffb800'; ctx.fillRect(-58, -6, 116, 12);
+        for (let i = -38; i <= 38; i += 25) {
+          ctx.fillStyle = '#fff'; ctx.fillRect(i - 7, -26, 14, 20);
+          ctx.fillStyle = '#b45309'; ctx.fillRect(i - 5, -24, 10, 6);
+        }
+        ctx.restore();
+      },
+
+      tickGas(ctx, w, h) {
+        const s = this.state;
+        ctx.fillStyle = '#032826'; ctx.fillRect(0, 0, w, h);
+
+        const wallShift = Math.sin(s.progress * 0.015) * (w * 0.14);
+        const laneW = Math.min(290, w * 0.45);
+        const leftW = w / 2 - laneW / 2 + wallShift;
+        const rightW = leftW + laneW;
+
+        ctx.fillStyle = '#0d9488'; ctx.fillRect(leftW, 0, laneW, h);
+        ctx.strokeStyle = '#00ff88'; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.moveTo(leftW, 0); ctx.lineTo(leftW, h); ctx.moveTo(rightW, 0); ctx.lineTo(rightW, h); ctx.stroke();
+
+        if (!s.over) {
+          if (this.keys['KeyA'] || this.keys['ArrowLeft']) { this.keys['KeyA'] = false; this.keys['ArrowLeft'] = false; this.blastGas('left'); }
+          if (this.keys['KeyD'] || this.keys['ArrowRight']) { this.keys['KeyD'] = false; this.keys['ArrowRight'] = false; this.blastGas('right'); }
+
+          s.bx += s.vx; s.vx *= 0.94; s.progress += 1.9;
+          document.getElementById('arena-score').textContent = `TANK PROGRESS: ${Math.floor(s.progress)}m / 600m`;
+
+          if (s.bx - 24 < leftW || s.bx + 24 > rightW) {
+            s.over = true; SFX.fall();
+            this.showResult('💥', 'HIT THE TANK WALL!', `Your fart-boat made it ${Math.floor(s.progress)}m.`);
+          } else if (s.progress >= 600) {
+            s.over = true; SFX.launch();
+            this.showResult('🏆', 'TANK CLEARED!', 'Master-class aerodynamic propulsion!');
+          }
+        }
+
+        for (let i = s.clouds.length - 1; i >= 0; i--) {
+          const c = s.clouds[i];
+          c.x += c.vx; c.y += c.vy; c.life -= 0.03;
+          ctx.beginPath(); ctx.arc(c.x, c.y, c.r, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(163, 230, 53, ${Math.max(0, c.life)})`; ctx.fill();
+          if (c.life <= 0) s.clouds.splice(i, 1);
+        }
+
+        ctx.fillStyle = '#ffb800';
+        ctx.beginPath(); ctx.ellipse(s.bx, s.by, 24, 38, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#05070c'; ctx.font = 'bold 11px Inter'; ctx.textAlign = 'center';
+        ctx.fillText('BOAT', s.bx, s.by + 4);
+      },
+
+      tickPong(ctx, w, h) {
+        const s = this.state;
+        ctx.fillStyle = '#05070c'; ctx.fillRect(0, 0, w, h);
+        ctx.setLineDash([10, 10]); ctx.strokeStyle = 'rgba(255,255,255,0.14)';
+        ctx.beginPath(); ctx.moveTo(w / 2, 0); ctx.lineTo(w / 2, h); ctx.stroke(); ctx.setLineDash([]);
+
+        if (!s.over) {
+          const up = this.keys['KeyW'] || this.keys['ArrowUp'] || this.remote['UP'];
+          const down = this.keys['KeyS'] || this.keys['ArrowDown'] || this.remote['DOWN'];
+          if (up) s.p1Y = Math.max(0, s.p1Y - 7.5);
+          if (down) s.p1Y = Math.min(h - s.ph, s.p1Y + 7.5);
+
+          // Smart Bot
+          s.p2Y += ((s.by - s.ph / 2) - s.p2Y) * 0.088;
+          s.p2Y = Math.max(0, Math.min(h - s.ph, s.p2Y));
+
+          s.bx += s.vx; s.by += s.vy;
+          if (s.by < 10 || s.by > h - 10) { s.vy *= -1; SFX.bounce(); }
+
+          if (s.bx < 38 && s.by > s.p1Y && s.by < s.p1Y + s.ph) {
+            s.vx = Math.abs(s.vx) * 1.06;
+            s.vy += ((s.by - (s.p1Y + s.ph / 2)) / (s.ph / 2)) * 2.5;
+            SFX.bounce();
+          }
+          if (s.bx > w - 38 && s.by > s.p2Y && s.by < s.p2Y + s.ph) {
+            s.vx = -Math.abs(s.vx) * 1.06;
+            SFX.bounce();
+          }
+
+          if (s.bx < 0) { s.s2++; this.resetPong(w, h); }
+          if (s.bx > w) { s.s1++; this.resetPong(w, h); }
+
+          document.getElementById('arena-score').textContent = `YOU ${s.s1} — ${s.s2} BOT`;
+          if (s.s1 >= 5 || s.s2 >= 5) {
+            s.over = true; SFX.launch();
+            this.showResult(s.s1 >= 5 ? '🏆' : '🤖', s.s1 >= 5 ? 'YOU WIN!' : 'BOT WINS!', `Final Score: ${s.s1} – ${s.s2}`);
+          }
+        }
+
+        ctx.fillStyle = '#00d2ff'; ctx.fillRect(18, s.p1Y, 14, s.ph);
+        ctx.fillStyle = '#ff2a5f'; ctx.fillRect(w - 32, s.p2Y, 14, s.ph);
+        ctx.beginPath(); ctx.arc(s.bx, s.by, 10, 0, Math.PI * 2);
+        ctx.fillStyle = '#ffffff'; ctx.shadowColor = '#ff2a5f'; ctx.shadowBlur = 18; ctx.fill(); ctx.shadowBlur = 0;
+      },
+
+      resetPong(w, h) {
+        SFX.join();
+        this.state.bx = w / 2; this.state.by = h / 2;
+        this.state.vx = (Math.random() > 0.5 ? 6.5 : -6.5);
+        this.state.vy = (Math.random() - 0.5) * 8;
+      }
+    };
+
+    /* =======================================================================
+       8. BOOTSTRAP
+    ======================================================================= */
+    window.onload = function () {
+      AmbientBG.init();
+      Profile.init();
+      Network.init();
+      ConsoleOS.init();
+    };
+  </script>
+</body>
+</html>
